@@ -18,7 +18,7 @@ DEFAULT_APP_PORT="${SELF_HOST_APP_PORT:-3301}"
 DEFAULT_MONGO_PORT="${SELF_HOST_MONGO_PORT:-27017}"
 DEFAULT_MINIO_PORT="${SELF_HOST_MINIO_PORT:-9000}"
 MONGO_IMAGE="${SELF_HOST_MONGO_IMAGE:-mongo:7}"
-MINIO_IMAGE="${SELF_HOST_MINIO_IMAGE:-minio/minio:latest}"
+MINIO_IMAGE="${SELF_HOST_MINIO_IMAGE:-pgsty/silo:RELEASE.2026-11-12T00-00-00Z}"
 DOCKER_DAEMON_JSON="${SELF_HOST_DOCKER_DAEMON_JSON:-/etc/docker/daemon.json}"
 APP_SESSION="proavalon-selfhost-app"
 INFRA_SESSION="proavalon-selfhost-infra"
@@ -154,6 +154,13 @@ PY
 resolve_docker_image_ref() {
   local image_ref="$1"
   local mirror
+
+  # An image already present under its own name (for example one copied in with
+  # docker load) is used as is, without going through a registry mirror.
+  if docker image inspect "$image_ref" >/dev/null 2>&1; then
+    print -r -- "$image_ref"
+    return
+  fi
   mirror="$(get_configured_registry_mirror)"
 
   if [[ -z "$mirror" ]]; then
